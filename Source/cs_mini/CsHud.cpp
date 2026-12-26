@@ -564,7 +564,7 @@ void ACsHud::DrawWeaponPanel(const FActor& P)
 	Rect(X, Y, W, 3, FLinearColor(CsCol::Amber.R, CsCol::Amber.G, CsCol::Amber.B, 0.75f));
 	const FWeaponDef& D = WDef(P.Current);
 	const bool bKnife = D.Name == TEXT("Knife");
-	Icon(P.Current, X + 16, Y + 10, 214, 84, FLinearColor(1, 1, 1, 0.92f));
+	Icon(P.Current, X + 24, Y + 16, 176, 70, FLinearColor(1, 1, 1, 0.92f));
 	Text(X + 20, Y + 103, D.Name.ToUpper(), 13, CsCol::Dim, true);
 	if (bKnife)
 	{

@@ -325,7 +325,7 @@ void ACsGameMode::BuildPlayerViewModel()
 	ViewModelRoot->AttachToComponent(Attach, FAttachmentTransformRules::KeepRelativeTransform);
 	ViewModelRoot->SetRelativeLocation(CamToUE(VMRestPos) + FVector(18.f, -2.f, -3.f));
 	ViewModelRoot->SetRelativeRotation(CamRotToUE(VMRestRot));
-	ViewModelRoot->SetRelativeScale3D(FVector(0.78f));
+	ViewModelRoot->SetRelativeScale3D(FVector(0.64f));
 	ViewModelRoot->RegisterComponent();
 
 	VMWeaponId = Player->Current;
@@ -436,7 +436,7 @@ void ACsGameMode::UpdateViewModel(float Dt, float Horiz)
 
 	ViewModelRoot->SetRelativeLocation(CamToUE(Pos) + FVector(18.f, -2.f, -3.f));
 	ViewModelRoot->SetRelativeRotation(CamRotToUE(Rot));
-	ViewModelRoot->SetRelativeScale3D(FVector(0.78f));
+	ViewModelRoot->SetRelativeScale3D(FVector(0.64f));
 
 	if (VMMuzzleFlash)
 	{

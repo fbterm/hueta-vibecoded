@@ -227,6 +227,8 @@ struct FCsSettings
 	int32 FpsLimit = 0;
 	bool bAniso = true;
 	void ApplyPreset(const FString& P);
+	void SaveTo(const FString& FileName) const;
+	bool LoadFrom(const FString& FileName);
 	FString MsaaLabel() const;
 	FString FpsLabel() const;
 	FString PresetLabel() const;
@@ -403,6 +405,8 @@ public:
 	void InitRenderAssets();
 	void SetupWorld();
 	void ApplySettings();
+	void LoadSettings();
+	void SaveSettings();
 	UStaticMeshComponent* AddMesh(UStaticMesh* Mesh, const FVector& PosG, const FVector& SizeG, UMaterialInterface* Mat, const FVector& RotG = FVector::ZeroVector, USceneComponent* Parent = nullptr);
 	UStaticMeshComponent* AddBoxVis(const FVector& PosG, const FVector& SizeG, UMaterialInterface* Mat, const FVector& RotG = FVector::ZeroVector, USceneComponent* Parent = nullptr);
 	UStaticMeshComponent* AddCylVis(const FVector& PosG, float Radius, float Height, UMaterialInterface* Mat, USceneComponent* Parent = nullptr);

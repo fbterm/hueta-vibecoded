@@ -26,6 +26,9 @@
 #include "GameFramework/PlayerController.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "Misc/FileHelper.h"
+#include "Misc/ConfigCacheIni.h"
 #include "HAL/IConsoleManager.h"
 
 static const TCHAR* LAYOUT_DUST2[CsConst::GRID_H] = {
@@ -136,6 +139,47 @@ FString FCsSettings::PresetLabel() const
 	return Preset.ToUpper();
 }
 
+namespace
+{
+	FString CsSettingsFile()
+	{
+		return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Config/CsSettings.ini"));
+	}
+}
+
+void FCsSettings::SaveTo(const FString& FileName) const
+{
+	IFileManager::Get().MakeDirectory(*FPaths::GetPath(FileName), true);
+	const FString Text = FString::Printf(
+		TEXT("Preset=%s\nRenderScale=%.3f\nShadows=%d\nFog=%d\nEffects=%d\nMsaa=%d\nFpsLimit=%d\nAniso=%d\n"),
+		*Preset, RenderScale, bShadows ? 1 : 0, bFog ? 1 : 0, bEffects ? 1 : 0, Msaa, FpsLimit, bAniso ? 1 : 0);
+	FFileHelper::SaveStringToFile(Text, *FileName);
+}
+
+bool FCsSettings::LoadFrom(const FString& FileName)
+{
+	FString Text;
+	if (!FFileHelper::LoadFileToString(Text, *FileName)) return false;
+	TArray<FString> Lines;
+	Text.ParseIntoArrayLines(Lines);
+	bool bFound = false;
+	for (const FString& Line : Lines)
+	{
+		FString Key, Value;
+		if (!Line.Split(TEXT("="), &Key, &Value)) continue;
+		Key = Key.TrimStartAndEnd(); Value = Value.TrimStartAndEnd();
+		if (Key == TEXT("Preset")) { ApplyPreset(Value); bFound = true; }
+		else if (Key == TEXT("RenderScale")) RenderScale = FMath::Clamp(FCString::Atof(*Value), 0.5f, 1.0f);
+		else if (Key == TEXT("Shadows")) bShadows = Value == TEXT("1");
+		else if (Key == TEXT("Fog")) bFog = Value == TEXT("1");
+		else if (Key == TEXT("Effects")) bEffects = Value == TEXT("1");
+		else if (Key == TEXT("Msaa")) Msaa = FMath::Clamp(FCString::Atoi(*Value), 0, 2);
+		else if (Key == TEXT("FpsLimit")) FpsLimit = FMath::Max(0, FCString::Atoi(*Value));
+		else if (Key == TEXT("Aniso")) bAniso = Value == TEXT("1");
+	}
+	return bFound;
+}
+
 void ACsGameMode::BeginPlay()
 {
 	Super::BeginPlay();
@@ -146,6 +190,8 @@ void ACsGameMode::BeginPlay()
 	Settings.ApplyPreset(TEXT("high"));
 	InitRenderAssets();
 	SetupWorld();
+	LoadSettings();
+	ApplySettings();
 
 	// Menu camera orbit
 	State = ECsState::Menu;
@@ -191,12 +237,12 @@ void ACsGameMode::SetupWorld()
 		if (!SunLight && It->GetActorRotation().Pitch < -20.f)
 		{
 			SunLight = *It;
-			if (UDirectionalLightComponent* L = Cast<UDirectionalLightComponent>(SunLight->GetLightComponent())) { L->SetAtmosphereSunLight(true); L->SetForwardShadingPriority(1); }
+			if (UDirectionalLightComponent* L = Cast<UDirectionalLightComponent>(SunLight->GetLightComponent())) { L->SetAtmosphereSunLight(true); L->SetForwardShadingPriority(1); L->SetIntensity(6.2f); L->SetLightColor(FLinearColor(1.0f, 0.85f, 0.62f)); }
 		}
 		else if (!FillLight)
 		{
 			FillLight = *It;
-			if (UDirectionalLightComponent* L = Cast<UDirectionalLightComponent>(FillLight->GetLightComponent())) { L->SetAtmosphereSunLight(false); L->SetForwardShadingPriority(0); }
+			if (UDirectionalLightComponent* L = Cast<UDirectionalLightComponent>(FillLight->GetLightComponent())) { L->SetAtmosphereSunLight(false); L->SetForwardShadingPriority(0); L->SetIntensity(0.9f); }
 		}
 	}
 	for (TActorIterator<ASkyLight> It(W); It; ++It) { if (!SkyLight) SkyLight = *It; }
@@ -211,7 +257,7 @@ void ACsGameMode::SetupWorld()
 			if (L)
 			{
 				L->SetMobility(EComponentMobility::Movable);
-				L->SetIntensity(5.0f);
+				L->SetIntensity(6.2f);
 				L->SetLightColor(FLinearColor(1.0f, 0.87f, 0.68f));
 				L->SetCastShadows(true);
 				L->SetAtmosphereSunLight(true);
@@ -229,7 +275,7 @@ void ACsGameMode::SetupWorld()
 			if (L)
 			{
 				L->SetMobility(EComponentMobility::Movable);
-				L->SetIntensity(1.6f);
+				L->SetIntensity(0.9f);
 				L->SetLightColor(FLinearColor(0.62f, 0.76f, 1.0f));
 				L->SetCastShadows(false);
 				L->SetAtmosphereSunLight(false);
@@ -242,7 +288,7 @@ void ACsGameMode::SetupWorld()
 		SkyLight = W->SpawnActor<ASkyLight>(FVector(0, 0, 1000.f), FRotator::ZeroRotator);
 		if (SkyLight)
 		{
-			SkyLight->GetLightComponent()->SetIntensity(0.9f);
+			SkyLight->GetLightComponent()->SetIntensity(0.55f);
 			SkyLight->GetLightComponent()->SetLightColor(FLinearColor(0.75f, 0.82f, 1.0f));
 			SkyLight->GetLightComponent()->SetCastShadows(false);
 		}
@@ -252,16 +298,26 @@ void ACsGameMode::SetupWorld()
 		FogActor = W->SpawnActor<AExponentialHeightFog>(FVector(0, 0, 100.f), FRotator::ZeroRotator);
 		if (FogActor && FogActor->GetComponent())
 		{
-			FogActor->GetComponent()->SetFogDensity(0.006f);
+			FogActor->GetComponent()->SetFogDensity(0.0035f);
 			FogActor->GetComponent()->SetFogHeightFalloff(0.05f);
 			FogActor->GetComponent()->SetFogInscatteringColor(FLinearColor(0.85f, 0.72f, 0.58f));
-			FogActor->GetComponent()->SetStartDistance(1500.f);
-			FogActor->GetComponent()->SetFogMaxOpacity(0.55f);
+			FogActor->GetComponent()->SetStartDistance(2500.f);
+			FogActor->GetComponent()->SetFogMaxOpacity(0.4f);
 		}
 	}
 	bool bHasAtmos = false, bHasPP = false;
 	for (TActorIterator<ASkyAtmosphere> It(W); It; ++It) bHasAtmos = true;
-	for (TActorIterator<APostProcessVolume> It(W); It; ++It) bHasPP = true;
+	for (TActorIterator<APostProcessVolume> It(W); It; ++It)
+	{
+		bHasPP = true;
+		FPostProcessSettings& S = It->Settings;
+		S.bOverride_AutoExposureBias = true; S.AutoExposureBias = -0.45f;
+		S.bOverride_BloomIntensity = true; S.BloomIntensity = 0.22f;
+		S.bOverride_VignetteIntensity = true; S.VignetteIntensity = 0.4f;
+		S.bOverride_AmbientOcclusionIntensity = true; S.AmbientOcclusionIntensity = 0.8f;
+		S.bOverride_ColorSaturation = true; S.ColorSaturation = FVector4(1.1f, 1.1f, 1.1f, 1.f);
+		S.bOverride_ColorContrast = true; S.ColorContrast = FVector4(1.06f, 1.06f, 1.06f, 1.f);
+	}
 	if (!bHasAtmos) W->SpawnActor<ASkyAtmosphere>(FVector::ZeroVector, FRotator::ZeroRotator);
 	if (!bHasPP)
 	{
@@ -274,15 +330,19 @@ void ACsGameMode::SetupWorld()
 			S.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
 			S.AutoExposureApplyPhysicalCameraExposure = false;
 			S.bOverride_AutoExposureBias = true;
-			S.AutoExposureBias = 0.25f;
+			S.AutoExposureBias = -0.45f;
 			S.bOverride_BloomIntensity = true;
-			S.BloomIntensity = 0.35f;
+			S.BloomIntensity = 0.22f;
 			S.bOverride_VignetteIntensity = true;
-			S.VignetteIntensity = 0.32f;
+			S.VignetteIntensity = 0.4f;
 			S.bOverride_MotionBlurAmount = true;
 			S.MotionBlurAmount = 0.f;
 			S.bOverride_AmbientOcclusionIntensity = true;
-			S.AmbientOcclusionIntensity = 0.55f;
+			S.AmbientOcclusionIntensity = 0.8f;
+			S.bOverride_ColorSaturation = true;
+			S.ColorSaturation = FVector4(1.1f, 1.1f, 1.1f, 1.f);
+			S.bOverride_ColorContrast = true;
+			S.ColorContrast = FVector4(1.06f, 1.06f, 1.06f, 1.f);
 		}
 	}
 
@@ -306,6 +366,16 @@ void ACsGameMode::SetupWorld()
 	BombLight->SetLightColor(FLinearColor(1.f, 0.15f, 0.05f));
 	BombLight->SetAttenuationRadius(400.f);
 	BombLight->RegisterComponent();
+}
+
+void ACsGameMode::LoadSettings()
+{
+	Settings.LoadFrom(CsSettingsFile());
+}
+
+void ACsGameMode::SaveSettings()
+{
+	Settings.SaveTo(CsSettingsFile());
 }
 
 void ACsGameMode::ApplySettings()
@@ -332,6 +402,7 @@ void ACsGameMode::ApplySettings()
 		C->Set(Settings.Msaa <= 0 ? 0 : (Settings.Msaa == 1 ? 2 : 4), ECVF_SetByGameSetting);
 	if (IConsoleVariable* C = IConsoleManager::Get().FindConsoleVariable(TEXT("r.MaxAnisotropy")))
 		C->Set(Settings.bAniso ? 8 : 1, ECVF_SetByGameSetting);
+	SaveSettings();
 }
 
 UMaterialInstanceDynamic* ACsGameMode::ColorMat(const FLinearColor& C, bool bTrans)
