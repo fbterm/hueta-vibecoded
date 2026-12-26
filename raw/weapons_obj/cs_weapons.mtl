@@ -1,0 +1,28 @@
+newmtl steel
+Kd 0.5 0.5 0.5
+newmtl silver
+Kd 0.5 0.5 0.5
+newmtl dark
+Kd 0.5 0.5 0.5
+newmtl poly
+Kd 0.5 0.5 0.5
+newmtl rubber
+Kd 0.5 0.5 0.5
+newmtl wood
+Kd 0.5 0.5 0.5
+newmtl wood_dark
+Kd 0.5 0.5 0.5
+newmtl tan
+Kd 0.5 0.5 0.5
+newmtl olive
+Kd 0.5 0.5 0.5
+newmtl olive_dark
+Kd 0.5 0.5 0.5
+newmtl glass
+Kd 0.5 0.5 0.5
+newmtl red
+Kd 0.5 0.5 0.5
+newmtl glove
+Kd 0.5 0.5 0.5
+newmtl sleeve
+Kd 0.5 0.5 0.5

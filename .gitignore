@@ -1,0 +1,20 @@
+# Unreal generated
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+.idea/
+*.sln
+*.suo
+*.opendb
+*.VC.db
+*.VC.opendb
+Build/
+UnrealPak/
+*.log
+*.tmp
+
+# OS
+.DS_Store
+Thumbs.db
