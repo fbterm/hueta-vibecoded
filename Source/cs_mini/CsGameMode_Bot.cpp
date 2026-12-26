@@ -284,8 +284,9 @@ void ACsGameMode::TickBot(FActor& B, float Dt)
 		}
 	}
 
-	// Simple unstuck nudge.
-	if (FVector::Dist(B.LastPos, B.Pos) < 0.02f && bMoving)
+	// Simple unstuck nudge. Threshold is a minimum speed (0.8 m/s) scaled by Dt,
+	// otherwise at 240+ FPS even a moving bot covers <0.02m per frame and looks stuck.
+	if (FVector::Dist(B.LastPos, B.Pos) < 0.8f * Dt && bMoving)
 	{
 		B.StuckTimer += Dt;
 		if (B.StuckTimer > 0.45f)

@@ -933,7 +933,7 @@ void ACsGameMode::Die(FActor& A, FActor* Killer, bool bHeadshot)
 		if (ViewModelRoot) ViewModelRoot->SetVisibility(false, true);
 	}
 	OnActorDied(A, Killer, bHeadshot);
-	if (Killer)
+	if (Killer && Killer != &A && Killer->Team != A.Team)
 	{
 		Killer->Kills++;
 		if (Killer == Player) Killer->Money = FMath::Min(Killer->Money + 300, 16000);
